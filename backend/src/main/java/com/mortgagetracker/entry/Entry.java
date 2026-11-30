@@ -35,6 +35,9 @@ public class Entry {
     @Column(nullable = false)
     private EntryType type;
 
+    @Column(nullable = true)
+    private String note;
+
     protected Entry() {}
 
     public Entry(Mortgage mortgage) {
@@ -58,6 +61,9 @@ public class Entry {
 
     public EntryType getType() { return type; }
     public void setType(EntryType type) { this.type = type; }
+
+    public String getNote() { return note; }
+    public void setNote(String note) { this.note = note; }
 
     public boolean isMismatch() {
         return totalPayment.subtract(rent).subtract(equity).abs().compareTo(new BigDecimal("0.01")) > 0;
