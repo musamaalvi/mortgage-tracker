@@ -61,7 +61,9 @@ export default function Entries() {
               <tbody>
                 {newestFirst.map((e) => (
                   <tr key={e.id} className={editing?.id === e.id ? 'selected' : undefined}>
-                    <td>{ukDate(e.date)}</td>
+                    <td>{ukDate(e.date)}
+                       {e.note && <div className="hint">{e.note}</div>}
+                    </td>
                     <td>
                       <span className={`pill ${e.type === 'OVERPAYMENT' ? 'pill-over' : ''}`}>
                         {e.type === 'OVERPAYMENT' ? 'Overpayment' : 'Regular'}
@@ -101,6 +103,7 @@ function EntryForm({ editing, onDone }: { editing: Entry | null; onDone: () => P
   const [total, setTotal] = useState(editing ? String(editing.totalPayment) : '');
   const [rent, setRent] = useState(editing ? String(editing.rent) : '');
   const [equity, setEquity] = useState(editing ? String(editing.equity) : '');
+  const [note, setNote] = useState(editing?.note ?? '');
   // Equity follows total − rent until the user types their own value.
   const [equityEdited, setEquityEdited] = useState(!!editing);
   const [type, setType] = useState<EntryType>(editing?.type ?? 'REGULAR');
@@ -120,7 +123,7 @@ function EntryForm({ editing, onDone }: { editing: Entry | null; onDone: () => P
     e.preventDefault();
     setBusy(true);
     setError('');
-    const body = { date, totalPayment: Number(total), rent: Number(rent || 0), equity: Number(equity), type };
+    const body = { date, totalPayment: Number(total), rent: Number(rent || 0), equity: Number(equity), type, note: note.trim() || undefined };
     try {
       if (editing) await api.updateEntry(editing.id, body);
       else await api.createEntry(body);
@@ -175,6 +178,11 @@ function EntryForm({ editing, onDone }: { editing: Entry | null; onDone: () => P
             required
           />
           {!equityEdited && <span className="hint">Total − rent</span>}
+        </label>
+        <label style={{ gridColumn: '1 / -1' }}>
+          Note (optional)
+          <input type="text" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)}
+                placeholder="e.g. paid late, bonus overpayment" />
         </label>
       </div>
       {mismatch && <p className="warning">⚠ Total doesn't equal rent + equity. You can still save it.</p>}

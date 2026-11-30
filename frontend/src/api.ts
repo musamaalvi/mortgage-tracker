@@ -57,6 +57,7 @@ export interface EntryInput {
   rent: number;
   equity: number;
   type: EntryType;
+  note?: string;
 }
 
 export const api = {
