@@ -91,5 +91,6 @@ public class EntryService {
         e.setRent(req.rent());
         e.setEquity(req.equity());
         e.setType(req.type());
+        e.setNote(req.note());
     }
 }
