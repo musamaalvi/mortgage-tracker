@@ -109,6 +109,12 @@ function EntryForm({ editing, onDone }: { editing: Entry | null; onDone: () => P
   const [type, setType] = useState<EntryType>(editing?.type ?? 'REGULAR');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // The form sits above the table, so bring it into view when a row's Edit is clicked.
+  useEffect(() => {
+    if (editing) formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [editing]);
 
   useEffect(() => {
     if (!equityEdited && total !== '') {
@@ -142,7 +148,7 @@ function EntryForm({ editing, onDone }: { editing: Entry | null; onDone: () => P
   };
 
   return (
-    <form className="card" onSubmit={submit}>
+    <form ref={formRef} className="card" onSubmit={submit}>
       <h2>{editing ? `Edit payment on ${ukDate(editing.date)}` : 'Add a payment'}</h2>
       <div className="grid-form">
         <label>
