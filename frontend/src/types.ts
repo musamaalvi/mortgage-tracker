@@ -26,6 +26,7 @@ export interface Entry {
   equity: number;
   type: EntryType;
   mismatch: boolean;
+  note: string | null;
 }
 
 export interface ImportResult {
