@@ -24,16 +24,22 @@ public class AuthController {
 
     public record UserResponse(String username) {}
 
+    /** Field names follow OAuth2's access_token / token_type / expires_in. */
+    public record LoginResponse(String username, String accessToken, String tokenType, long expiresIn) {}
+
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository contextRepository;
+    private final TokenService tokenService;
 
-    public AuthController(AuthenticationManager authenticationManager, SecurityContextRepository contextRepository) {
+    public AuthController(AuthenticationManager authenticationManager, SecurityContextRepository contextRepository,
+                          TokenService tokenService) {
         this.authenticationManager = authenticationManager;
         this.contextRepository = contextRepository;
+        this.tokenService = tokenService;
     }
 
     @PostMapping("/login")
-    public UserResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
+    public LoginResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
         Authentication auth;
         try {
             auth = authenticationManager.authenticate(
@@ -49,7 +55,8 @@ public class AuthController {
         context.setAuthentication(auth);
         SecurityContextHolder.setContext(context);
         contextRepository.saveContext(context, request, response);
-        return new UserResponse(auth.getName());
+        TokenService.IssuedToken token = tokenService.issue(auth);
+        return new LoginResponse(auth.getName(), token.value(), "Bearer", token.expiresInSeconds());
     }
 
     @PostMapping("/logout")
