@@ -1,13 +1,17 @@
 package com.mortgagetracker.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mortgagetracker.auth.AppUsers;
+import com.mortgagetracker.auth.Permissions;
 import com.mortgagetracker.auth.RoleAuthoritiesConverter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -24,10 +28,12 @@ import java.util.List;
 
 @Configuration
 @EnableConfigurationProperties(AppUsers.class)
+// Turns on @PreAuthorize: each annotated method checks the caller's authorities before it runs.
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper) throws Exception {
         http
                 // Requests authenticate with an Authorization header, which browsers never attach on their own,
                 // so cross-site request forgery isn't possible and CSRF tokens aren't needed.
@@ -36,7 +42,11 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/login", "/error").permitAll()
+                        // A URL rule: checked by AuthorizationFilter before the request reaches any controller.
+                        // Most permission checks are @PreAuthorize on the service methods instead.
+                        .requestMatchers(HttpMethod.POST, "/api/entries/import").hasAuthority(Permissions.ENTRIES_IMPORT)
                         .anyRequest().authenticated())
+                .exceptionHandling(ex -> ex.accessDeniedHandler(new ProblemDetailAccessDeniedHandler(objectMapper)))
                 .oauth2ResourceServer(rs -> rs.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
