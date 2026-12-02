@@ -1,3 +1,9 @@
+export interface CurrentUser {
+  username: string;
+  roles: string[];
+  permissions: string[];
+}
+
 export type RepaymentType = 'REPAYMENT' | 'INTEREST_ONLY';
 export type EntryType = 'REGULAR' | 'OVERPAYMENT';
 

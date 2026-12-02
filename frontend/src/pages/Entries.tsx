@@ -2,8 +2,12 @@ import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { money, pennies, todayIso, ukDate } from '../format';
 import type { Entry, EntryType, ImportResult } from '../types';
+import { ENTRIES_IMPORT, ENTRIES_WRITE, useCan } from '../permissions';
 
 export default function Entries() {
+  const can = useCan();
+  const canWrite = can(ENTRIES_WRITE);
+  const canImport = can(ENTRIES_IMPORT);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [editing, setEditing] = useState<Entry | null>(null);
   const [error, setError] = useState('');
@@ -28,17 +32,21 @@ export default function Entries() {
 
   return (
     <div className="stack">
-      <div className="two-col">
-        <EntryForm
-          key={editing?.id ?? 'new'}
-          editing={editing}
-          onDone={async () => {
-            setEditing(null);
-            await load();
-          }}
-        />
-        <ImportCard onImported={load} />
-      </div>
+      {(canWrite || canImport) && (
+        <div className="two-col">
+          {canWrite && (
+            <EntryForm
+              key={editing?.id ?? 'new'}
+              editing={editing}
+              onDone={async () => {
+                setEditing(null);
+                await load();
+              }}
+            />
+          )}
+          {canImport && <ImportCard onImported={load} />}
+        </div>
+      )}
 
       <section className="card">
         <h2>Payments ({entries.length})</h2>
@@ -80,12 +88,16 @@ export default function Entries() {
                     <td className="num">{money(e.rent)}</td>
                     <td className="num">{money(e.equity)}</td>
                     <td className="actions">
-                      <button className="btn ghost small" onClick={() => setEditing(e)}>
-                        Edit
-                      </button>
-                      <button className="btn ghost small danger" onClick={() => remove(e)}>
-                        Delete
-                      </button>
+                      {canWrite && (
+                        <>
+                          <button className="btn ghost small" onClick={() => setEditing(e)}>
+                            Edit
+                          </button>
+                          <button className="btn ghost small danger" onClick={() => remove(e)}>
+                            Delete
+                          </button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))}

@@ -1,7 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { api } from '../api';
 
-export default function Login({ onLogin }: { onLogin: (username: string) => void }) {
+export default function Login({ onLogin }: { onLogin: () => Promise<void> }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -12,8 +12,8 @@ export default function Login({ onLogin }: { onLogin: (username: string) => void
     setBusy(true);
     setError('');
     try {
-      const u = await api.login(username, password);
-      onLogin(u!.username);
+      await api.login(username, password);
+      await onLogin();
     } catch (err) {
       setError((err as Error).message);
     } finally {
