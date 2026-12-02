@@ -7,6 +7,8 @@ import com.mortgagetracker.entry.EntryDtos.ImportResult;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -38,7 +40,8 @@ public class EntryController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public EntryResponse create(@Valid @RequestBody EntryRequest req, Authentication auth) {
-        return EntryResponse.of(service.create(req), Permissions.has(auth, Permissions.NOTES_READ));
+        // auth.getName() is the token's sub claim: the logged-in username.
+        return EntryResponse.of(service.create(req, auth.getName()), Permissions.has(auth, Permissions.NOTES_READ));
     }
 
     @PutMapping("/{id}")
@@ -53,12 +56,13 @@ public class EntryController {
     }
 
     @PostMapping("/import")
-    public ImportResult importXlsx(@RequestParam("file") MultipartFile file) {
+    public ImportResult importXlsx(@RequestParam("file") MultipartFile file, @AuthenticationPrincipal Jwt jwt) {
         if (file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The file is empty");
         }
         try (InputStream in = file.getInputStream()) {
-            return service.importXlsx(in);
+            // With a JWT resource server, the principal is the decoded token itself.
+            return service.importXlsx(in, jwt.getSubject());
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not read the uploaded file");
         }

@@ -33,6 +33,7 @@ export interface Entry {
   type: EntryType;
   mismatch: boolean;
   note: string | null;
+  createdBy: string | null;
 }
 
 export interface ImportResult {

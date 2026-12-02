@@ -37,8 +37,8 @@ public class EntryService {
 
     @PreAuthorize("hasAuthority('" + Permissions.ENTRIES_WRITE + "')")
     @Transactional
-    public Entry create(EntryRequest req) {
-        Entry e = new Entry(mortgageService.require());
+    public Entry create(EntryRequest req, String createdBy) {
+        Entry e = new Entry(mortgageService.require(), createdBy);
         apply(e, req);
         return repository.save(e);
     }
@@ -59,7 +59,7 @@ public class EntryService {
 
     @PreAuthorize("hasAuthority('" + Permissions.ENTRIES_IMPORT + "')")
     @Transactional
-    public ImportResult importXlsx(InputStream in) {
+    public ImportResult importXlsx(InputStream in, String createdBy) {
         Mortgage mortgage = mortgageService.require();
         ParseResult parsed;
         try {
@@ -71,7 +71,7 @@ public class EntryService {
         List<Entry> entries = new ArrayList<>();
         List<Integer> mismatched = new ArrayList<>();
         for (ParsedRow row : parsed.rows()) {
-            Entry e = new Entry(mortgage);
+            Entry e = new Entry(mortgage, createdBy);
             e.setDate(row.date());
             e.setTotalPayment(row.total());
             e.setRent(row.rent());

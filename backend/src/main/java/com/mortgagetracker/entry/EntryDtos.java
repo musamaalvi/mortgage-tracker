@@ -28,12 +28,13 @@ public final class EntryDtos {
             BigDecimal equity,
             EntryType type,
             boolean mismatch,
-            String note) {
+            String note,
+            String createdBy) {
 
         /** {@code includeNote} is false for users without notes:read, who get {@code note: null}. */
         static EntryResponse of(Entry e, boolean includeNote) {
             return new EntryResponse(e.getId(), e.getDate(), e.getTotalPayment(), e.getRent(), e.getEquity(),
-                    e.getType(), e.isMismatch(), includeNote ? e.getNote() : null);
+                    e.getType(), e.isMismatch(), includeNote ? e.getNote() : null, e.getCreatedBy());
         }
     }
 

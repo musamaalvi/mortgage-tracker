@@ -71,6 +71,7 @@ export default function Entries() {
                   <tr key={e.id} className={editing?.id === e.id ? 'selected' : undefined}>
                     <td>{ukDate(e.date)}
                        {e.note && <div className="hint">{e.note}</div>}
+                       {e.createdBy && <div className="hint">added by {e.createdBy}</div>}
                     </td>
                     <td>
                       <span className={`pill ${e.type === 'OVERPAYMENT' ? 'pill-over' : ''}`}>
