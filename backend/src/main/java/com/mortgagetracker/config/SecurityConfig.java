@@ -1,6 +1,7 @@
 package com.mortgagetracker.config;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.mortgagetracker.auth.AppUsers;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -10,6 +11,7 @@ import org.springframework.security.authentication.dao.DaoAuthenticationProvider
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,7 +21,10 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 
+import java.util.List;
+
 @Configuration
+@EnableConfigurationProperties(AppUsers.class)
 public class SecurityConfig {
 
     @Bean
@@ -49,16 +54,21 @@ public class SecurityConfig {
     }
 
     @Bean
-    UserDetailsService userDetailsService(@Value("${app.username}") String username,
-                                          @Value("${app.password}") String password,
-                                          PasswordEncoder encoder) {
-        if (username.isBlank() || password.isBlank()) {
-            throw new IllegalStateException("APP_USERNAME and APP_PASSWORD must be set in .env");
+    UserDetailsService userDetailsService(AppUsers appUsers, PasswordEncoder encoder) {
+        if (appUsers.users() == null || appUsers.users().isEmpty()) {
+            throw new IllegalStateException("At least one user must be configured under app.users");
         }
-        return new InMemoryUserDetailsManager(User.withUsername(username)
-                .password(encoder.encode(password))
-                .roles("USER")
-                .build());
+        List<UserDetails> users = appUsers.users().stream().map(u -> {
+            if (u.username() == null || u.username().isBlank() || u.password() == null || u.password().isBlank()
+                    || u.role() == null) {
+                throw new IllegalStateException("Every user in app.users needs a username, password (set in .env) and role");
+            }
+            return User.withUsername(u.username())
+                    .password(encoder.encode(u.password()))
+                    .roles(u.role().name())
+                    .build();
+        }).toList();
+        return new InMemoryUserDetailsManager(users);
     }
 
     @Bean

@@ -37,8 +37,17 @@ logging:
     org.hibernate.orm.jdbc.bind: TRACE
 
 app:
-  username: ${APP_USERNAME}
-  password: ${APP_PASSWORD}
+  # Who can log in. Credentials come from .env; what each role may do is defined in auth/Role.java.
+  users:
+    - username: ${APP_USERNAME}
+      password: ${APP_PASSWORD}
+      role: OWNER
+    - username: ${APP_EDITOR_USERNAME}
+      password: ${APP_EDITOR_PASSWORD}
+      role: EDITOR
+    - username: ${APP_VIEWER_USERNAME}
+      password: ${APP_VIEWER_PASSWORD}
+      role: VIEWER
   jwt:
     # Base64-encoded HMAC key, at least 256 bits (generate with: openssl rand -base64 32).
     secret: ${JWT_SECRET}
