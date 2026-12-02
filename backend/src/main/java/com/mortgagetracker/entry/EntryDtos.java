@@ -30,9 +30,10 @@ public final class EntryDtos {
             boolean mismatch,
             String note) {
 
-        static EntryResponse of(Entry e) {
+        /** {@code includeNote} is false for users without notes:read, who get {@code note: null}. */
+        static EntryResponse of(Entry e, boolean includeNote) {
             return new EntryResponse(e.getId(), e.getDate(), e.getTotalPayment(), e.getRent(), e.getEquity(),
-                    e.getType(), e.isMismatch(), e.getNote());
+                    e.getType(), e.isMismatch(), includeNote ? e.getNote() : null);
         }
     }
 
