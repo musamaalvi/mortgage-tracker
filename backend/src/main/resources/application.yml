@@ -39,3 +39,8 @@ logging:
 app:
   username: ${APP_USERNAME}
   password: ${APP_PASSWORD}
+  jwt:
+    # Base64-encoded HMAC key, at least 256 bits (generate with: openssl rand -base64 32).
+    secret: ${JWT_SECRET}
+    issuer: mortgage-tracker
+    ttl: 12h
