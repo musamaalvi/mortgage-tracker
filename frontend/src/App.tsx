@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, setUnauthorizedHandler } from './api';
-import type { Mortgage } from './types';
+import type { CurrentUser, Mortgage } from './types';
+import { PermissionsProvider } from './permissions';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Entries from './pages/Entries';
@@ -17,19 +18,24 @@ const PAGES: { id: Page; label: string }[] = [
 
 export default function App() {
   const [auth, setAuth] = useState<AuthState>('checking');
-  const [user, setUser] = useState('');
+  const [user, setUser] = useState<CurrentUser | null>(null);
   const [page, setPage] = useState<Page>('dashboard');
   const [mortgage, setMortgage] = useState<Mortgage | null | undefined>(undefined);
 
+  const loadUser = useCallback(async () => {
+    const u = await api.me();
+    setUser(u);
+    setAuth('in');
+  }, []);
+
   useEffect(() => {
     setUnauthorizedHandler(() => setAuth('out'));
-    api.me()
-      .then((u) => {
-        setUser(u!.username);
-        setAuth('in');
-      })
-      .catch(() => setAuth('out'));
-  }, []);
+    if (!api.hasToken()) {
+      setAuth('out');
+      return;
+    }
+    loadUser().catch(() => setAuth('out'));
+  }, [loadUser]);
 
   const loadMortgage = useCallback(async () => {
     const m = await api.mortgage();
@@ -41,20 +47,16 @@ export default function App() {
     if (auth === 'in') loadMortgage().catch(() => setMortgage(null));
   }, [auth, loadMortgage]);
 
-  if (auth === 'checking') return <div className="center muted">Loading…</div>;
+  if (auth === 'checking' || (auth === 'in' && !user)) return <div className="center muted">Loading…</div>;
   if (auth === 'out') {
     return (
-      <Login
-        onLogin={(name) => {
-          setUser(name);
-          setAuth('in');
-        }}
-      />
+      <Login onLogin={loadUser} />
     );
   }
 
-  const logout = async () => {
-    await api.logout().catch(() => {});
+  const logout = () => {
+    api.logout();
+    setUser(null);
     setMortgage(undefined);
     setAuth('out');
   };
@@ -77,24 +79,28 @@ export default function App() {
           ))}
         </nav>
         <div className="user">
-          <span className="muted">{user}</span>
+          <span className="muted">
+            {user!.username} · {user!.roles.join(', ').toLowerCase()}
+          </span>
           <button className="btn ghost small" onClick={logout}>
             Log out
           </button>
         </div>
       </header>
 
-      <main className="content">
-        {mortgage === undefined ? (
-          <div className="muted">Loading…</div>
-        ) : page === 'dashboard' && mortgage ? (
-          <Dashboard />
-        ) : page === 'entries' && mortgage ? (
-          <Entries />
-        ) : (
-          <Settings mortgage={mortgage} onSaved={loadMortgage} />
-        )}
-      </main>
+      <PermissionsProvider permissions={user!.permissions}>
+        <main className="content">
+          {mortgage === undefined ? (
+            <div className="muted">Loading…</div>
+          ) : page === 'dashboard' && mortgage ? (
+            <Dashboard />
+          ) : page === 'entries' && mortgage ? (
+            <Entries />
+          ) : (
+            <Settings mortgage={mortgage} onSaved={loadMortgage} />
+          )}
+        </main>
+      </PermissionsProvider>
     </div>
   );
 }

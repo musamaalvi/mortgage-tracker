@@ -1,3 +1,9 @@
+export interface CurrentUser {
+  username: string;
+  roles: string[];
+  permissions: string[];
+}
+
 export type RepaymentType = 'REPAYMENT' | 'INTEREST_ONLY';
 export type EntryType = 'REGULAR' | 'OVERPAYMENT';
 
@@ -27,6 +33,7 @@ export interface Entry {
   type: EntryType;
   mismatch: boolean;
   note: string | null;
+  createdBy: string | null;
 }
 
 export interface ImportResult {

@@ -38,10 +38,19 @@ public class Entry {
     @Column(nullable = true)
     private String note;
 
+    /** Username of whoever added the payment; set once and never changed by updates. */
+    @Column(name = "created_by", updatable = false)
+    private String createdBy;
+
     protected Entry() {}
 
     public Entry(Mortgage mortgage) {
+        this(mortgage, null);
+    }
+
+    public Entry(Mortgage mortgage, String createdBy) {
         this.mortgage = mortgage;
+        this.createdBy = createdBy;
     }
 
     public Long getId() { return id; }
@@ -64,6 +73,8 @@ public class Entry {
 
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }
+
+    public String getCreatedBy() { return createdBy; }
 
     public boolean isMismatch() {
         return totalPayment.subtract(rent).subtract(equity).abs().compareTo(new BigDecimal("0.01")) > 0;

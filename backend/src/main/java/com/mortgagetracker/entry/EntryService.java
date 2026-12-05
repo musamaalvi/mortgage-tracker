@@ -1,5 +1,6 @@
 package com.mortgagetracker.entry;
 
+import com.mortgagetracker.auth.Permissions;
 import com.mortgagetracker.entry.EntryDtos.EntryRequest;
 import com.mortgagetracker.entry.EntryDtos.ImportResult;
 import com.mortgagetracker.entry.XlsxEntryParser.ParseResult;
@@ -7,6 +8,7 @@ import com.mortgagetracker.entry.XlsxEntryParser.ParsedRow;
 import com.mortgagetracker.mortgage.Mortgage;
 import com.mortgagetracker.mortgage.MortgageService;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -27,18 +29,21 @@ public class EntryService {
         this.mortgageService = mortgageService;
     }
 
+    @PreAuthorize("hasAuthority('" + Permissions.ENTRIES_READ + "')")
     @Transactional(readOnly = true)
     public List<Entry> list() {
         return mortgageService.find().map(repository::findByMortgageOrderByDateAscIdAsc).orElse(List.of());
     }
 
+    @PreAuthorize("hasAuthority('" + Permissions.ENTRIES_WRITE + "')")
     @Transactional
-    public Entry create(EntryRequest req) {
-        Entry e = new Entry(mortgageService.require());
+    public Entry create(EntryRequest req, String createdBy) {
+        Entry e = new Entry(mortgageService.require(), createdBy);
         apply(e, req);
         return repository.save(e);
     }
 
+    @PreAuthorize("hasAuthority('" + Permissions.ENTRIES_WRITE + "')")
     @Transactional
     public Entry update(long id, EntryRequest req) {
         Entry e = get(id);
@@ -46,13 +51,15 @@ public class EntryService {
         return e;
     }
 
+    @PreAuthorize("hasAuthority('" + Permissions.ENTRIES_WRITE + "')")
     @Transactional
     public void delete(long id) {
         repository.delete(get(id));
     }
 
+    @PreAuthorize("hasAuthority('" + Permissions.ENTRIES_IMPORT + "')")
     @Transactional
-    public ImportResult importXlsx(InputStream in) {
+    public ImportResult importXlsx(InputStream in, String createdBy) {
         Mortgage mortgage = mortgageService.require();
         ParseResult parsed;
         try {
@@ -64,7 +71,7 @@ public class EntryService {
         List<Entry> entries = new ArrayList<>();
         List<Integer> mismatched = new ArrayList<>();
         for (ParsedRow row : parsed.rows()) {
-            Entry e = new Entry(mortgage);
+            Entry e = new Entry(mortgage, createdBy);
             e.setDate(row.date());
             e.setTotalPayment(row.total());
             e.setRent(row.rent());

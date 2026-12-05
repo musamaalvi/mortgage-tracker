@@ -1,4 +1,4 @@
-import type { Entry, EntryType, ImportResult, Mortgage, Rate, RepaymentType, Summary } from './types';
+import type { CurrentUser, Entry, EntryType, ImportResult, Mortgage, Rate, RepaymentType, Summary } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -7,6 +7,27 @@ export class ApiError extends Error {
 }
 
 let onUnauthorized: () => void = () => {};
+
+// The access token from login. Kept in localStorage so a page reload stays logged in; any script running on
+// this page can read it, which is the trade-off against an HttpOnly cookie.
+const TOKEN_KEY = 'mortgage-tracker.token';
+
+function readToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeToken(token: string | null) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // storage unavailable (private mode): the token just won't survive a reload
+  }
+}
 
 export function setUnauthorizedHandler(handler: () => void) {
   onUnauthorized = handler;
@@ -17,9 +38,15 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T | nul
   if (init.body && !(init.body instanceof FormData)) {
     headers['Content-Type'] = 'application/json';
   }
-  const res = await fetch(`/api${path}`, { credentials: 'same-origin', ...init, headers });
+  const token = readToken();
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  const res = await fetch(`/api${path}`, { ...init, headers });
 
   if (res.status === 401 && path !== '/auth/login') {
+    // Missing, expired or invalid token: forget it and show the login screen.
+    writeToken(null);
     onUnauthorized();
   }
   if (!res.ok) {
@@ -60,11 +87,23 @@ export interface EntryInput {
   note?: string;
 }
 
+interface LoginResponse {
+  username: string;
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+}
+
 export const api = {
-  me: () => request<{ username: string }>('/auth/me'),
-  login: (username: string, password: string) =>
-    request<{ username: string }>('/auth/login', json('POST', { username, password })),
-  logout: () => request<void>('/auth/logout', { method: 'POST' }),
+  hasToken: () => readToken() !== null,
+  me: () => request<CurrentUser>('/auth/me'),
+  login: async (username: string, password: string) => {
+    const res = await request<LoginResponse>('/auth/login', json('POST', { username, password }));
+    writeToken(res!.accessToken);
+    return res!;
+  },
+  // Tokens are stateless, so there's nothing to tell the server: forgetting the token logs out.
+  logout: () => writeToken(null),
 
   mortgage: () => request<Mortgage>('/mortgage'),
   saveMortgage: (m: MortgageInput) => request<Mortgage>('/mortgage', json('PUT', m)),

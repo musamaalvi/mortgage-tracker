@@ -1,6 +1,8 @@
 package com.mortgagetracker.mortgage;
 
+import com.mortgagetracker.auth.Permissions;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -33,6 +35,7 @@ public class MortgageService {
                 new ResponseStatusException(HttpStatus.CONFLICT, "Set up the mortgage first"));
     }
 
+    @PreAuthorize("hasAuthority('" + Permissions.MORTGAGE_WRITE + "')")
     @Transactional
     public Mortgage save(MortgageDtos.MortgageRequest req) {
         if (req.deposit().compareTo(req.propertyPrice()) > 0) {
@@ -63,11 +66,13 @@ public class MortgageService {
         return rateRepository.findByMortgageOrderByEffectiveFromAscIdAsc(m);
     }
 
+    @PreAuthorize("hasAuthority('" + Permissions.MORTGAGE_WRITE + "')")
     @Transactional
     public InterestRate addRate(BigDecimal rate, LocalDate effectiveFrom) {
         return rateRepository.save(new InterestRate(require(), rate, effectiveFrom));
     }
 
+    @PreAuthorize("hasAuthority('" + Permissions.MORTGAGE_WRITE + "')")
     @Transactional
     public void deleteRate(long id) {
         Mortgage m = require();

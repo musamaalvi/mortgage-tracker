@@ -22,14 +22,6 @@ spring:
 server:
   error:
     include-message: always
-  servlet:
-    session:
-      timeout: 7d
-      cookie:
-        http-only: true
-        # SameSite=Strict keeps the session cookie off cross-site requests, which is
-        # what protects this cookie-authenticated API from CSRF (CSRF tokens are disabled).
-        same-site: strict
 
 logging:
   level:
@@ -37,5 +29,19 @@ logging:
     org.hibernate.orm.jdbc.bind: TRACE
 
 app:
-  username: ${APP_USERNAME}
-  password: ${APP_PASSWORD}
+  # Who can log in. Credentials come from .env; what each role may do is defined in auth/Role.java.
+  users:
+    - username: ${APP_USERNAME}
+      password: ${APP_PASSWORD}
+      role: OWNER
+    - username: ${APP_EDITOR_USERNAME}
+      password: ${APP_EDITOR_PASSWORD}
+      role: EDITOR
+    - username: ${APP_VIEWER_USERNAME}
+      password: ${APP_VIEWER_PASSWORD}
+      role: VIEWER
+  jwt:
+    # Base64-encoded HMAC key, at least 256 bits (generate with: openssl rand -base64 32).
+    secret: ${JWT_SECRET}
+    issuer: mortgage-tracker
+    ttl: 12h
